@@ -139,6 +139,7 @@ Splitter State=\x00\x00\x00\xff\x00\x00\x00\x01\x00\x00\x00\x02\x00\x00\x00\x8c\
 
 [General]
 AccentColor=93,120,178
+BrowserApplication=helium.desktop
 ColorSchemeHash=84df3bba0a27250e78a49269a77e3e238099b43a
 LastUsedCustomAccentColor=93,120,178
 TerminalApplication=wezterm start --cwd .
