@@ -41,7 +41,9 @@
       "enabled": true
     },
     "kaneo": {
-      "url": "https://kaneo.saisadecv.org/api/mcp"
+      "url": "https://kaneo.saisadecv.org/api/mcp",
+      "lifecycle": "lazy",
+      "enabled": true
     }
   }
 }
