@@ -1,6 +1,6 @@
 # Plugins
 
-Cada `*.mjs` de este directorio se carga al arrancar el servidor MCP y agrega herramientas con el prefijo `<plugin>_`. Un plugin también puede vivir en su propia carpeta con `index.mjs` como entrada (por ejemplo `google-docs/`). `FIREFOX_PLUGINS_DIR` apunta a otro directorio; un plugin que falla al cargar se ignora con un aviso en stderr y el resto sigue.
+Cada `*.mjs` de este directorio se carga al arrancar el servidor MCP y agrega herramientas con el prefijo `<plugin>_`. Un plugin también puede vivir en su propia carpeta con `index.mjs` como entrada (por ejemplo `google-docs/`). `ZEN_PLUGINS_DIR` apunta a otro directorio; un plugin que falla al cargar se ignora con un aviso en stderr y el resto sigue.
 
 ```js
 export default {
@@ -41,6 +41,6 @@ Las herramientas reciben `(args, api)`; `args` es `params.arguments` del cliente
 ## Límites
 
 - Los plugins corren en el proceso del servidor con acceso total a Node. Solo instala plugins en los que confíes.
-- Los cambios en un plugin requieren reiniciar el servidor MCP (o `FIREFOX_PLUGINS_DIR` con otro directorio) para recargarse.
-- `webExtension.install` y `webExtension.uninstall` dependen de que el Firefox en uso exponga ese módulo BiDi; si no, el error de BiDi se devuelve tal cual.
+- Los cambios en un plugin requieren reiniciar el servidor MCP (o `ZEN_PLUGINS_DIR` con otro directorio) para recargarse.
+- `webExtension.install` y `webExtension.uninstall` dependen de que el Zen en uso exponga ese módulo BiDi; si no, el error de BiDi se devuelve tal cual.
 - Una herramienta que falla devuelve `isError: true` como cualquier herramienta base; no tumba el servidor.

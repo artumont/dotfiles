@@ -1,18 +1,18 @@
 ---
-name: firefox-agent
-description: Use when the user asks to control, automate, inspect, scrape, or test something in their own Firefox browser, with their real profile, cookies, logins, and extensions. Covers launching the Agente profile with WebDriver BiDi, the built-in firefox MCP tools, and the keyboard-only Google Docs plugin.
+name: zen-agent
+description: Use when the user asks to control, automate, inspect, scrape, or test something in their own Zen browser, with their real profile, cookies, logins, and extensions. Covers launching the pi-agent profile with WebDriver BiDi, the built-in zen MCP tools, and the keyboard-only Google Docs plugin.
 ---
-Control the user's real Firefox through WebDriver BiDi. No headless browser and no copied profile: it is their actual browser.
+Control the user's real Zen through WebDriver BiDi. No headless browser and no copied profile: it is their actual browser.
 
 ## Quick start
 
 ```bash
-ss -ltn | grep -q 9222 || ~/.pi/agent/integrations/firefox/firefox-agent
+ss -ltn | grep -q 9222 || ~/.pi/agent/integrations/zen/zen-agent
 ```
 
-`firefox-agent` opens profile `Agente` with `--remote-debugging-port 9222` and leaves other Firefox windows alone. Overrides: `FIREFOX_PROFILE=otro`, `FIREFOX_BIDI_PORT=9333`.
+`zen-agent` opens profile `pi-agent` with `--remote-debugging-port 9222` and leaves other Zen windows alone. Overrides: `ZEN_PROFILE=otro`, `ZEN_BIDI_PORT=9333`, `ZEN_BIN=/ruta/a/zen`. It finds the binary through `PATH`, the `~/.tarball-installations/zen-twilight/zen` tarball, the usual `/usr` and `/opt` paths, or the `app.zen_browser.zen` flatpak.
 
-Server: `~/.pi/agent/integrations/firefox/firefox-bidi-mcp.mjs`, registered as `firefox` (`stdio`, `lifecycle: lazy`) in `~/.pi/agent/mcp-adapter.json`.
+Server: `~/.pi/agent/integrations/zen/zen-bidi-mcp.mjs`, registered as `zen` (`stdio`, `lifecycle: lazy`) in `~/.pi/agent/mcp-adapter.json`.
 
 ## Tools
 
@@ -30,7 +30,7 @@ Server: `~/.pi/agent/integrations/firefox/firefox-bidi-mcp.mjs`, registered as `
 | `screenshot` | PNG of the viewport or, with `fullPage`, the whole document |
 | `page_info`, `page_text` | title, URL, ready state, and visible text of the current tab |
 | `extensions_list` | installed extensions from the active profile, filtered by `active`, `type`, `query` |
-| `extensions_install`, `extensions_uninstall` | install a `.xpi` path or directory, uninstall by id, when the Firefox exposes BiDi `webExtension` |
+| `extensions_install`, `extensions_uninstall` | install a `.xpi` path or directory, uninstall by id, when Zen exposes BiDi `webExtension` |
 
 ## Patterns
 
@@ -54,11 +54,11 @@ Async work is awaited by `evaluate`:
 
 ## Plugins
 
-Site recipes live in `~/.pi/agent/integrations/firefox/plugins/`, one `.mjs` per plugin, loaded at MCP startup. Each plugin adds tools named `<plugin>_<tool>` and may set `match` (string or RegExp) so its tools refuse to run outside those URLs. `FIREFOX_PLUGINS_DIR` points elsewhere; `plugins/README.md` has the contract and the `api` object. Changes need an MCP restart.
+Site recipes live in `~/.pi/agent/integrations/zen/plugins/`, one `.mjs` per plugin, loaded at MCP startup. Each plugin adds tools named `<plugin>_<tool>` and may set `match` (string or RegExp) so its tools refuse to run outside those URLs. `ZEN_PLUGINS_DIR` points elsewhere; `plugins/README.md` has the contract and the `api` object. Changes need an MCP restart.
 
 A plugin can be a single `.mjs` or a folder with `index.mjs` as its entry point.
 
-Three ship by default: `page` (generic page info), `extensions` (profile listing through `extensions.json`, plus `webExtension.*` install and uninstall), and `google-docs`. Extension listing needs the profile directory, found by mtime of `extensions.json` under the usual bases; override with `FIREFOX_PROFILE_DIR`.
+Three ship by default: `page` (generic page info), `extensions` (profile listing through `extensions.json`, plus `webExtension.*` install and uninstall), and `google-docs`. Extension listing needs the profile directory, found by mtime of `extensions.json` under the usual bases; override with `ZEN_PROFILE_DIR`.
 
 ## Google Docs (`docs_*`)
 
@@ -66,7 +66,7 @@ The `google-docs` plugin drives the document already open in this browser. No OA
 
 Setup, once per profile:
 
-1. Sign in: `docs_login` opens accounts.google.com. The Agente profile keeps the session.
+1. Sign in: `docs_login` opens accounts.google.com. The pi-agent profile keeps the session.
 2. Turn off `Tools > Preferences > Detect lists automatically`. With it on, Docs rewrites typed text that starts with `1. ` or `- ` into a list, which breaks headings and code lines.
 
 | Tool | Use |
@@ -95,9 +95,9 @@ Notes that save time:
 - Keep each `docs_write` under roughly 1500 characters. Long typing can outlive the MCP call timeout while the handler keeps going, so read the document before appending more.
 - An image insertion costs a few seconds and Docs throttles repeated exports; do not verify every image with `docs_read`, check the whole document once at the end.
 - `docs_rename` aborts unless the title field really has focus. That check is deliberate: Ctrl+A without focus selects the document and the next Backspace wipes it.
-- Firefox keeps Ctrl+F for its own find bar, so `docs_find` opens Docs' panel through the tool finder.
+- Zen keeps Ctrl+F for its own find bar, so `docs_find` opens Docs' panel through the tool finder.
 - Formulas and images are inline objects, so they are not editable text and the markdown export returns them as base64 image references.
-- The plugin shares the single BiDi session of the firefox MCP: while a docs tool runs, the plain firefox tools wait, and vice versa.
+- The plugin shares the single BiDi session of the zen MCP: while a docs tool runs, the plain zen tools wait, and vice versa.
 
 ## CAPTCHAs, Cloudflare and Turnstile
 
@@ -120,14 +120,14 @@ Notes that save time:
 
 ## Rules and limits
 
-- One BiDi session per Firefox. The server ends its session on shutdown. Ad-hoc scripts must do the same, or the next attach fails with `Maximum number of active sessions`, and the tool reports that hint. The only fix is restarting that Firefox through `firefox-agent`.
-- Never close or kill a Firefox window the user did not ask you to restart. `firefox-agent` refuses to launch when the profile is already in use; that refusal is correct, not an error to work around.
+- One BiDi session per Zen. The server ends its session on shutdown. Ad-hoc scripts must do the same, or the next attach fails with `Maximum number of active sessions`, and the tool reports that hint. The only fix is restarting that Zen through `zen-agent`.
+- Never close or kill a Zen window the user did not ask you to restart. `zen-agent` refuses to launch when the profile is already in use; that refusal is correct, not an error to work around.
 - A profile that is already running cannot gain the debug port. Close it and reopen through the launcher.
 - While 9222 is open any local process can drive the browser with the user's sessions. Say so when the user leaves it running.
 - `about:` and `moz-extension://` navigation is rejected by BiDi; do not use those pages for verification.
-- Every BiDi call has its own timeout (`FIREFOX_BIDI_TIMEOUT_MS`, default 25000 ms). If a tool hangs past that, the call errors instead of wedging the queue; Firefox stays up.
+- Every BiDi call has its own timeout (`ZEN_BIDI_TIMEOUT_MS`, default 25000 ms). If a tool hangs past that, the call errors instead of wedging the queue; Zen stays up.
 - `type` requires the focused element to be the selector's target or a contenteditable. Focus failures come back as `no pude enfocar: <selector>`.
-- `screenshot` writes to `/tmp/firefox-shot.png` unless `path` is given; `fullPage` resizes the viewport and restores the old height afterwards.
+- `screenshot` writes to `/tmp/zen-shot.png` unless `path` is given; `fullPage` resizes the viewport and restores the old height afterwards.
 
 ## Verifying cookies and extensions
 

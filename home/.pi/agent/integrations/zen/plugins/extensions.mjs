@@ -1,15 +1,17 @@
 import { readFileSync, readdirSync, statSync, existsSync } from 'node:fs';
 import { homedir } from 'node:os';
-import { join } from 'node:path';
+import { join, basename } from 'node:path';
 import { execSync } from 'node:child_process';
 
-const PORT = process.env.FIREFOX_BIDI_PORT || '9222';
+const PORT = process.env.ZEN_BIDI_PORT || '9222';
 const BASES = [
-  join(homedir(), '.config/mozilla/firefox'),
-  join(homedir(), '.mozilla/firefox'),
-  join(homedir(), 'snap/firefox/common/.mozilla/firefox'),
-  join(homedir(), '.var/app/org.mozilla.firefox/.mozilla/firefox'),
+  join(homedir(), '.config/zen'),
+  join(homedir(), '.zen'),
+  join(homedir(), 'snap/zen-browser/common/.zen'),
+  join(homedir(), '.var/app/app.zen_browser.zen/.config/zen'),
 ];
+
+const isZen = (bin) => /^zen(-|$)/i.test(basename(String(bin || '')));
 
 // Several profiles can have an extensions.json, so read the one the debug
 // instance was actually started with before guessing by mtime.
@@ -33,14 +35,15 @@ function profileFromProcess() {
     } catch {
       continue;
     }
-    if (!args.some((a) => /firefox/i.test(a))) continue;
+    if (!isZen(args[0])) continue;
     const dir = parse(args);
     if (dir) return dir;
   }
   try {
     for (const line of execSync('ps -eo args', { encoding: 'utf8' }).split('\n')) {
-      if (!/firefox/i.test(line)) continue;
-      const dir = parse(line.trim().split(/\s+/));
+      const argv = line.trim().split(/\s+/);
+      if (!isZen(argv[0])) continue;
+      const dir = parse(argv);
       if (dir) return dir;
     }
   } catch {}
@@ -68,8 +71,8 @@ function newestProfile() {
 }
 
 function profileDir() {
-  const dir = process.env.FIREFOX_PROFILE_DIR || profileFromProcess() || newestProfile();
-  if (!dir) throw new Error('no encontré extensions.json: define FIREFOX_PROFILE_DIR');
+  const dir = process.env.ZEN_PROFILE_DIR || profileFromProcess() || newestProfile();
+  if (!dir) throw new Error('no encontré extensions.json: define ZEN_PROFILE_DIR');
   return dir;
 }
 
@@ -77,7 +80,7 @@ const addonName = (addon) => addon.defaultLocale?.name || addon.name || '(sin no
 
 export default {
   name: 'extensions',
-  description: 'Extensiones instaladas en el perfil de Firefox, e instalación o desinstalación por BiDi.',
+  description: 'Extensiones instaladas en el perfil de Zen, e instalación o desinstalación por BiDi.',
   tools: [
     {
       name: 'list',

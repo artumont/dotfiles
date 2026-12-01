@@ -1,28 +1,40 @@
 #!/usr/bin/env bash
-# Abre el perfil "Agente" de Firefox con WebDriver BiDi, sin tocar otras instancias.
-# Uso: firefox-agent            (perfil Agente)
-#      FIREFOX_PROFILE=Otro firefox-agent
-#      FIREFOX_BIDI_PORT=9333 firefox-agent
+# Abre el perfil "pi-agent" de Zen con WebDriver BiDi, sin tocar otras instancias.
+# Uso: zen-agent            (perfil pi-agent)
+#      ZEN_PROFILE=otro zen-agent
+#      ZEN_BIDI_PORT=9333 zen-agent
+#      ZEN_BIN=/ruta/a/zen zen-agent
 set -euo pipefail
 
-PORT="${FIREFOX_BIDI_PORT:-9222}"
-PROFILE="${FIREFOX_PROFILE:-Agente}"
+PORT="${ZEN_BIDI_PORT:-9222}"
+PROFILE="${ZEN_PROFILE:-pi-agent}"
 
-find_firefox() {
-  if command -v firefox >/dev/null 2>&1; then command -v firefox; return; fi
-  for c in /Applications/Firefox.app/Contents/MacOS/firefox /usr/lib/firefox/firefox; do
+find_zen() {
+  if [ -n "${ZEN_BIN:-}" ] && [ -x "$ZEN_BIN" ]; then echo "$ZEN_BIN"; return; fi
+  if command -v zen >/dev/null 2>&1; then command -v zen; return; fi
+  for c in \
+    "$HOME/.tarball-installations/zen-twilight/zen" \
+    "$HOME/.tarball-installations/zen/zen" \
+    "$HOME/.local/bin/zen" \
+    /usr/bin/zen \
+    /usr/lib/zen/zen \
+    /opt/zen/zen \
+    /Applications/Zen.app/Contents/MacOS/zen; do
     [ -x "$c" ] && { echo "$c"; return; }
   done
+  if command -v flatpak >/dev/null 2>&1 && flatpak info app.zen_browser.zen >/dev/null 2>&1; then
+    echo "flatpak run app.zen_browser.zen"; return
+  fi
   echo ""
 }
 
 profile_bases() {
   printf '%s\n' \
-    "$HOME/.config/mozilla/firefox" \
-    "$HOME/.mozilla/firefox" \
-    "$HOME/Library/Application Support/Firefox" \
-    "$HOME/.var/app/org.mozilla.firefox/.mozilla/firefox" \
-    "$HOME/snap/firefox/common/.mozilla/firefox"
+    "$HOME/.config/zen" \
+    "$HOME/.zen" \
+    "$HOME/Library/Application Support/zen" \
+    "$HOME/.var/app/app.zen_browser.zen/.config/zen" \
+    "$HOME/snap/zen-browser/common/.zen"
 }
 
 # Nombre -> ruta del perfil. Busca en profiles.ini y en la base de Profile Groups.
@@ -54,7 +66,7 @@ import sqlite3, sys, glob, os
 groups, want = sys.argv[1], sys.argv[2]
 for db in glob.glob(os.path.join(groups, "*.sqlite")):
     try:
-        tmp = "/tmp/.ffagent-groups.sqlite"
+        tmp = "/tmp/.zenagent-groups.sqlite"
         import shutil; shutil.copy2(db, tmp)
         for f in glob.glob(db + "-wal"): shutil.copy2(f, tmp + "-wal")
         for f in glob.glob(db + "-shm"): shutil.copy2(f, tmp + "-shm")
@@ -78,8 +90,8 @@ in_use() {
   local p="$1" pid comm
   for pid in $(pgrep -f -- "--profile $p" 2>/dev/null || true); do
     comm=$(ps -o comm= -p "$pid" 2>/dev/null || true)
-    case "$comm" in
-      firefox*|*/firefox*) return 0 ;;
+    case "$(basename "$comm")" in
+      zen|zen-bin|zen-twilight|zen-browser) return 0 ;;
     esac
   done
   # A killed instance leaves the lock symlink behind; only a live target counts.
@@ -91,18 +103,18 @@ in_use() {
   return 1
 }
 
-FF="$(find_firefox)"
-[ -n "$FF" ] || { echo "firefox-agent: no encontré Firefox." >&2; exit 1; }
+ZEN="$(find_zen)"
+[ -n "$ZEN" ] || { echo "zen-agent: no encontré Zen." >&2; exit 1; }
 
 if (command -v ss >/dev/null 2>&1 && ss -ltn 2>/dev/null | grep -q ":$PORT ") \
   || (command -v lsof >/dev/null 2>&1 && lsof -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1); then
-  echo "firefox-agent: el puerto $PORT ya está ocupado. Prueba FIREFOX_BIDI_PORT=9333." >&2
+  echo "zen-agent: el puerto $PORT ya está ocupado. Prueba ZEN_BIDI_PORT=9333." >&2
   exit 3
 fi
 
 RESOLVED="$(resolve_profile "$PROFILE")"
 if [ -n "$RESOLVED" ] && in_use "$RESOLVED"; then
-  echo "firefox-agent: el perfil '$PROFILE' ya está abierto en otra ventana." >&2
+  echo "zen-agent: el perfil '$PROFILE' ya está abierto en otra ventana." >&2
   echo "  Ciérralo tú y vuelve a intentar. No toco otras instancias." >&2
   exit 2
 fi
@@ -110,21 +122,21 @@ fi
 ARGS=(--remote-debugging-port "$PORT" --no-remote)
 if [ -n "$RESOLVED" ]; then
   ARGS+=(--profile "$RESOLVED")
-  echo "firefox-agent: perfil '$PROFILE' ($RESOLVED)"
+  echo "zen-agent: perfil '$PROFILE' ($RESOLVED)"
 else
   ARGS+=(-P "$PROFILE")
-  echo "firefox-agent: perfil '$PROFILE'"
+  echo "zen-agent: perfil '$PROFILE'"
 fi
 
-echo "firefox-agent: abriendo en ws://127.0.0.1:$PORT/session"
-setsid "$FF" "${ARGS[@]}" >/dev/null 2>&1 &
+echo "zen-agent: abriendo en ws://127.0.0.1:$PORT/session"
+setsid $ZEN "${ARGS[@]}" >/dev/null 2>&1 &
 
 for _ in $(seq 1 40); do
   if command -v ss >/dev/null 2>&1 && ss -ltn 2>/dev/null | grep -q ":$PORT "; then
-    echo "firefox-agent: listo."
+    echo "zen-agent: listo."
     exit 0
   fi
   sleep 0.5
 done
-echo "firefox-agent: no confirmé el puerto $PORT; revisa si Firefox abrió." >&2
+echo "zen-agent: no confirmé el puerto $PORT; revisa si Zen abrió." >&2
 exit 4

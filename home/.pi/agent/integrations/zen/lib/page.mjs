@@ -5,7 +5,7 @@ export async function context() {
   const { contexts = [] } = await call('browsingContext.getTree', { maxDepth: 1 });
   const cached = getContextId();
   if (cached && contexts.some((c) => c.context === cached)) return cached;
-  if (!contexts.length) throw new Error('Firefox no tiene pestañas abiertas');
+  if (!contexts.length) throw new Error('Zen no tiene pestañas abiertas');
   const id = (await visibleContext(contexts)) ?? contexts[0].context;
   setContextId(id);
   return id;

@@ -12,7 +12,7 @@ const countCookies = (res) =>
 export const baseTools = [
   {
     name: 'tabs',
-    description: 'Lista, abre, cambia o cierra pestañas de Firefox.',
+    description: 'Lista, abre, cambia o cierra pestañas de Zen.',
     inputSchema: {
       type: 'object',
       properties: {
@@ -172,11 +172,11 @@ export const baseTools = [
     inputSchema: {
       type: 'object',
       properties: {
-        path: { type: 'string', description: 'Ruta destino, por defecto /tmp/firefox-shot.png.' },
+        path: { type: 'string', description: 'Ruta destino, por defecto /tmp/zen-shot.png.' },
         fullPage: { type: 'boolean', description: 'Captura la página completa.' },
       },
     },
-    async handler({ path = '/tmp/firefox-shot.png', fullPage } = {}) {
+    async handler({ path = '/tmp/zen-shot.png', fullPage } = {}) {
       await attach();
       const buf = await capture(path, fullPage);
       writeFileSync(path, buf);

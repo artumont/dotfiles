@@ -8,7 +8,7 @@ export async function handle(msg, tools) {
     return ok(id, {
       protocolVersion: params?.protocolVersion ?? '2024-11-05',
       capabilities: { tools: {} },
-      serverInfo: { name: 'firefox-bidi', version: '0.1.0' },
+      serverInfo: { name: 'zen-bidi', version: '0.1.0' },
     });
   }
   if (method === 'tools/list') {

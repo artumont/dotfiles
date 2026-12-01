@@ -7,14 +7,14 @@
       "lifecycle": "lazy",
       "enabled": true
     },
-    "firefox": {
+    "zen": {
       "type": "stdio",
       "command": "node",
       "args": [
-        "~/.pi/agent/integrations/firefox/firefox-bidi-mcp.mjs"
+        "~/.pi/agent/integrations/zen/zen-bidi-mcp.mjs"
       ],
       "env": {
-        "FIREFOX_BIDI_PORT": "9222"
+        "ZEN_BIDI_PORT": "9222"
       },
       "lifecycle": "lazy",
       "enabled": true

@@ -42,14 +42,14 @@ export async function call(method, params) {
   if (reply?.type === 'error') {
     let msg = `${method}: ${reply.error}${reply.message ? ': ' + reply.message : ''}`;
     if (/Maximum number of active sessions/i.test(`${reply.error} ${reply.message || ''}`)) {
-      msg += ' (Firefox ya tiene una sesión BiDi abierta; reinícialo con firefox-agent)';
+      msg += ' (Zen ya tiene una sesión BiDi abierta; reinícialo con zen-agent)';
     }
     throw new Error(msg);
   }
   return reply.result;
 }
 
-// Firefox never answers setViewport, so nothing may await its reply.
+// Gecko never answers setViewport, so nothing may await its reply.
 export function sendNoReply(method, params) {
   const id = nextId++;
   pending.set(id, () => {});
@@ -69,7 +69,7 @@ export async function attach() {
       sock.addEventListener('open', resolve, { once: true });
       sock.addEventListener(
         'error',
-        () => reject(new Error(`no pude conectar a ${ENDPOINT}: abre Firefox con firefox-agent`)),
+        () => reject(new Error(`no pude conectar a ${ENDPOINT}: abre Zen con zen-agent`)),
         { once: true },
       );
     });

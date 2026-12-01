@@ -37,7 +37,7 @@ function wrap(plugin) {
   });
 }
 
-export async function loadPlugins(dir = process.env.FIREFOX_PLUGINS_DIR || DEFAULT_DIR) {
+export async function loadPlugins(dir = process.env.ZEN_PLUGINS_DIR || DEFAULT_DIR) {
   const root = dir instanceof URL ? dir : pathToFileURL(String(dir).replace(/\/?$/, '/'));
   let files;
   try {

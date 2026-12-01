@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// MCP server for a Firefox already running with --remote-debugging-port.
+// MCP server for a Zen already running with --remote-debugging-port.
 // Speaks WebDriver BiDi over ws://127.0.0.1:<port>/session.
 import { handle } from './lib/mcp.mjs';
 import { loadPlugins } from './lib/plugins.mjs';
