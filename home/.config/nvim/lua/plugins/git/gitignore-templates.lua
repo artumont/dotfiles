@@ -1,5 +1,4 @@
 -- Generate .gitignore files from templates
---
 
 return {
   {

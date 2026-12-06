@@ -3,6 +3,9 @@ local del = vim.keymap.set
 
 local function is_file_buffer(buf) return vim.bo[buf or 0].buftype == "" end
 
+-- Overrides
+map("x", "p", [["_dP]], { desc = "Paste without overwriting register" })
+
 -- Quick Navigation
 map("n", "R", function() Snacks.picker.recent() end, { desc = "Open recent files browser" })
 
@@ -40,7 +43,8 @@ map("n", "<leader>gp", function() Snacks.picker.gh_pr { state = "all" } end, { d
 
 -- Buffer
 map("n", "<leader>bd", function() Snacks.bufdelete(0) end, { desc = "Delete current buffer" })
-map("n", "<leader>bD", function() Snacks.bufdelete.other() end, { desc = "Delete all other buffers" }) --
+-- map("n", "<leader>bD", function() Snacks.bufdelete.other() end, { desc = "Delete all other buffers" })
+map("n", "<leader>bD", function() Snacks.bufdelete.all() end, { desc = "Delete all buffers" })
 
 -- Lsp Actions
 map("n", "ma", function() vim.lsp.buf.code_action() end, { desc = "Open code actions" })
@@ -57,8 +61,9 @@ map("n", "gI", function() Snacks.picker.lsp_implementations() end, { desc = "Got
 map("n", "gy", function() Snacks.picker.lsp_type_definitions() end, { desc = "Goto T[y]pe Definition" })
 map("n", "ms", function() Snacks.picker.lsp_symbols() end, { desc = "LSP Symbols" })
 
--- Terminal Navigation
+-- Terminal Actions
 map("t", "<Esc>", "<C-\\><C-n>", { desc = "Exit terminal mode" })
+map("t", "<M-p>", [[<C-\><C-n>"+pi]], { desc = "Paste from system clipboard in terminal" })
 
 -- Divider
 map("n", "<leader>---", function()

@@ -1,5 +1,3 @@
--- Autocompletion engine
-
 return {
   "saghen/blink.cmp",
   version = "1.*",
@@ -16,6 +14,17 @@ return {
         },
       },
     },
+    completion = {
+      menu = {
+        auto_show = true,
+      },
+      list = {
+        selection = {
+          preselect = false,
+          auto_insert = false,
+        },
+      },
+    },
     cmdline = {
       enabled = true,
       completion = {
@@ -29,6 +38,39 @@ return {
     keymap = {
       preset = "super-tab",
       ["<C-y>"] = {},
+      ["<Up>"] = {
+        function(cmp)
+          if cmp.is_menu_visible() and cmp.get_selected_item() ~= nil then return cmp.select_prev() end
+          return false
+        end,
+        "fallback",
+      },
+      ["<Down>"] = {
+        function(cmp)
+          if cmp.is_menu_visible() and cmp.get_selected_item() ~= nil then return cmp.select_next() end
+          return false
+        end,
+        "fallback",
+      },
+      ["<Tab>"] = {
+        function(cmp)
+          if not cmp.is_menu_visible() then return false end
+          if cmp.get_selected_item() == nil then
+            cmp.select_next()
+            return true
+          else
+            return cmp.accept()
+          end
+        end,
+        "fallback",
+      },
+      ["<CR>"] = {
+        function(cmp)
+          if cmp.is_menu_visible() and cmp.get_selected_item() ~= nil then return cmp.accept() end
+          return false
+        end,
+        "fallback",
+      },
     },
   },
 }
