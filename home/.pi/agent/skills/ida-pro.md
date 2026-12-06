@@ -19,10 +19,27 @@ sleep 15 && tail -3 /tmp/idalib-mcp.log
 
 Then `mcp({connect: "ida-pro"})`. To stop it, take the pid from `ss -ltnp` and kill that; never `pkill -f "<server cmdline>"` because the pattern matches your own shell and kills the session.
 
+## Default to the GUI, not headless
+
+artu wants to watch the analysis and add input by hand. Open the database in the IDA GUI and let the MCP server adopt it, instead of spawning an idalib worker.
+
+```sh
+cd /path/to/binaries && IDADIR="$HOME/Desktop/Tools/IDAPro" \
+  setsid nohup "$HOME/Desktop/Tools/IDAPro/ida" sample.bin > /tmp/ida-gui.log 2>&1 &
+sleep 20 && tail -5 /tmp/ida-gui.log
+```
+
+Pass `sample.i64` when the database already exists, `sample.bin` on first open (the GUI then writes loose `.id0/.id1/.id2/.nam/.til`, not a packed `.i64`). `ida` is the unified executable and handles 32-bit inputs; `idat` is the text-mode one, do not use it here.
+
+Adopt it explicitly with `idb_open(..., mode="force_gui")` and check `idb_list` for the GUI instance. Every MCP tool (decompile, rename, set_comments, idb_save) then drives the same session artu is looking at. GUI `idb_save` uses IDA's native in-place save, so the loose files stay valid while the GUI runs.
+
+Reserve `mode="force_headless"` for unattended bulk work where no human input is expected. A leftover headless worker blocks the GUI from owning the file: find its pid with `ss -ltnp`, `kill -9` it, delete the partial `.id0/.id1/.id2/.nam/.til` files, then relaunch the GUI.
+
 ## Failure modes that cost time
 
 | Symptom | Cause and fix |
 |---|---|
+| GUI cannot open the file, MCP still reports a headless session | a stale `idalib_server` worker owns it. `ps aux \| grep idalib_server`, `kill -9 <pid>`, remove partial `.id0/.id1/.id2/.nam/.til`, relaunch the GUI |
 | `idalib worker exited early with code 1` | `IDADIR` is not set. The worker needs `IDADIR=<ida install dir>`; without it `import idapro` raises `Cannot load IDA library file libidalib.so` |
 | `mcp({connect:"ida-pro"})` says `fetch failed` | server not up yet or bound elsewhere. Start it and retry; a `405` on a plain GET is normal, streamable HTTP only answers POST |
 | `Resource 'ida://idb/...' is not routable from idalib-mcp` | headless mode has no GUI resources. Use the tool form with an explicit `database=` argument |
