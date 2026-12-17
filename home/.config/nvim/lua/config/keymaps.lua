@@ -79,12 +79,6 @@ map("n", "<leader>---", function()
   end)
 end, { desc = "Insert section separator" })
 
--- Multicursor
-local mc = require "utils.multicursor"
-map("n", "s", mc.next_word, { desc = "Multicursor: add cursor and go to next match" })
-map("x", "s", mc.next_selection, { desc = "Multicursor: add cursor and go to next match of selection" })
-map("x", "S", mc.all_selection, { desc = "Multicursor: add cursor at every match of selection" })
-
 -- Vimspector Debug (global)
 map("n", "<leader>dd", "<Plug>VimspectorLaunch", { desc = "Start Debugging", remap = true })
 map("n", "<leader>de", "<Plug>VimspectorReset", { desc = "Stop Debugging", remap = true })
