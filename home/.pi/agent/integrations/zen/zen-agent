@@ -49,15 +49,20 @@ resolve_profile() {
     if [ -f "$ini" ]; then
       local found
       found=$(awk -v want="$name" -v base="$base" '
-        /^\[Profile/ { nm=""; path=""; rel=0 }
+        /^\[Profile/ { nm=""; path=""; rel=0; printed=0 }
         /^Name=/ { nm=substr($0, 6) }
         /^Path=/ { path=substr($0, 6) }
         /^IsRelative=/ { rel=substr($0, 12) }
-        /^$/ { if (nm==want && path!="") print (rel==1 ? base "/" path : path) }
-        END  { if (nm==want && path!="") print (rel==1 ? base "/" path : path) }
+        /^$/ { if (nm==want && path!="") { print (rel==1 ? base "/" path : path); printed=1 } }
+        END  { if (!printed && nm==want && path!="") print (rel==1 ? base "/" path : path) }
       ' "$ini")
-      if [ -n "${found:-}" ]; then printf '%s\n' "$found"; return; fi
+      if [ -n "${found:-}" ]; then printf '%s\n' "$(printf '%s\n' "$found" | head -1)"; return 0; fi
     fi
+
+    # Fallback: profile dirs are named "<randomid>.<profile>", so match the suffix.
+    local hit_dir
+    hit_dir=$(ls -1dt "$base"/*."$name" 2>/dev/null | head -1 || true)
+    if [ -n "${hit_dir:-}" ]; then printf '%s\n' "$hit_dir"; return 0; fi
 
     if command -v python3 >/dev/null 2>&1 && [ -d "$base/Profile Groups" ]; then
       local hit
@@ -129,14 +134,21 @@ else
 fi
 
 echo "zen-agent: abriendo en ws://127.0.0.1:$PORT/session"
-setsid $ZEN "${ARGS[@]}" >/dev/null 2>&1 &
+LOG=/tmp/zen-agent-$(printf '%s' "$PROFILE" | tr -c 'a-zA-Z0-9._-' '_').log
+: > "$LOG"
+nohup setsid $ZEN "${ARGS[@]}" >>"$LOG" 2>&1 </dev/null &
+disown 2>/dev/null || true
 
-for _ in $(seq 1 40); do
+for _ in $(seq 1 60); do
   if command -v ss >/dev/null 2>&1 && ss -ltn 2>/dev/null | grep -q ":$PORT "; then
-    echo "zen-agent: listo."
+    echo "zen-agent: listo en ws://127.0.0.1:$PORT/session"
     exit 0
   fi
   sleep 0.5
 done
+
+echo "zen-agent: el puerto $PORT no abrió. Últimas líneas de $LOG:" >&2
+tail -n 12 "$LOG" >&2
+exit 4
 echo "zen-agent: no confirmé el puerto $PORT; revisa si Zen abrió." >&2
 exit 4

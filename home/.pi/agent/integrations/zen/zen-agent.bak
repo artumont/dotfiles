@@ -1,0 +1,142 @@
+#!/usr/bin/env bash
+# Abre el perfil "pi-agent" de Zen con WebDriver BiDi, sin tocar otras instancias.
+# Uso: zen-agent            (perfil pi-agent)
+#      ZEN_PROFILE=otro zen-agent
+#      ZEN_BIDI_PORT=9333 zen-agent
+#      ZEN_BIN=/ruta/a/zen zen-agent
+set -euo pipefail
+
+PORT="${ZEN_BIDI_PORT:-9222}"
+PROFILE="${ZEN_PROFILE:-pi-agent}"
+
+find_zen() {
+  if [ -n "${ZEN_BIN:-}" ] && [ -x "$ZEN_BIN" ]; then echo "$ZEN_BIN"; return; fi
+  if command -v zen >/dev/null 2>&1; then command -v zen; return; fi
+  for c in \
+    "$HOME/.tarball-installations/zen-twilight/zen" \
+    "$HOME/.tarball-installations/zen/zen" \
+    "$HOME/.local/bin/zen" \
+    /usr/bin/zen \
+    /usr/lib/zen/zen \
+    /opt/zen/zen \
+    /Applications/Zen.app/Contents/MacOS/zen; do
+    [ -x "$c" ] && { echo "$c"; return; }
+  done
+  if command -v flatpak >/dev/null 2>&1 && flatpak info app.zen_browser.zen >/dev/null 2>&1; then
+    echo "flatpak run app.zen_browser.zen"; return
+  fi
+  echo ""
+}
+
+profile_bases() {
+  printf '%s\n' \
+    "$HOME/.config/zen" \
+    "$HOME/.zen" \
+    "$HOME/Library/Application Support/zen" \
+    "$HOME/.var/app/app.zen_browser.zen/.config/zen" \
+    "$HOME/snap/zen-browser/common/.zen"
+}
+
+# Nombre -> ruta del perfil. Busca en profiles.ini y en la base de Profile Groups.
+resolve_profile() {
+  local name="$1" base ini dir
+  if [ -d "$name" ]; then printf '%s\n' "$name"; return; fi
+
+  while IFS= read -r base; do
+    [ -d "$base" ] || continue
+
+    ini="$base/profiles.ini"
+    if [ -f "$ini" ]; then
+      local found
+      found=$(awk -v want="$name" -v base="$base" '
+        /^\[Profile/ { nm=""; path=""; rel=0 }
+        /^Name=/ { nm=substr($0, 6) }
+        /^Path=/ { path=substr($0, 6) }
+        /^IsRelative=/ { rel=substr($0, 12) }
+        /^$/ { if (nm==want && path!="") print (rel==1 ? base "/" path : path) }
+        END  { if (nm==want && path!="") print (rel==1 ? base "/" path : path) }
+      ' "$ini")
+      if [ -n "${found:-}" ]; then printf '%s\n' "$found"; return; fi
+    fi
+
+    if command -v python3 >/dev/null 2>&1 && [ -d "$base/Profile Groups" ]; then
+      local hit
+      hit=$(python3 - "$base/Profile Groups" "$name" <<'PY' 2>/dev/null || true
+import sqlite3, sys, glob, os
+groups, want = sys.argv[1], sys.argv[2]
+for db in glob.glob(os.path.join(groups, "*.sqlite")):
+    try:
+        tmp = "/tmp/.zenagent-groups.sqlite"
+        import shutil; shutil.copy2(db, tmp)
+        for f in glob.glob(db + "-wal"): shutil.copy2(f, tmp + "-wal")
+        for f in glob.glob(db + "-shm"): shutil.copy2(f, tmp + "-shm")
+        c = sqlite3.connect(f"file:{tmp}?mode=ro", uri=True)
+        row = c.execute("select path from Profiles where name = ?", (want,)).fetchone()
+        if row:
+            print(os.path.join(os.path.dirname(groups), row[0]))
+            break
+    except Exception:
+        pass
+PY
+)
+      if [ -n "${hit:-}" ]; then printf '%s\n' "$hit"; return; fi
+    fi
+  done < <(profile_bases)
+
+  printf '%s\n' ""
+}
+
+in_use() {
+  local p="$1" pid comm
+  for pid in $(pgrep -f -- "--profile $p" 2>/dev/null || true); do
+    comm=$(ps -o comm= -p "$pid" 2>/dev/null || true)
+    case "$(basename "$comm")" in
+      zen|zen-bin|zen-twilight|zen-browser) return 0 ;;
+    esac
+  done
+  # A killed instance leaves the lock symlink behind; only a live target counts.
+  if [ -e "$p/lock" ]; then
+    local lock_target
+    lock_target="$(readlink -f "$p/lock" 2>/dev/null || true)"
+    readlink "$p/lock" 2>/dev/null | grep -q ':+' && [ -n "$lock_target" ] && [ -e "$lock_target" ] && return 0
+  fi
+  return 1
+}
+
+ZEN="$(find_zen)"
+[ -n "$ZEN" ] || { echo "zen-agent: no encontré Zen." >&2; exit 1; }
+
+if (command -v ss >/dev/null 2>&1 && ss -ltn 2>/dev/null | grep -q ":$PORT ") \
+  || (command -v lsof >/dev/null 2>&1 && lsof -iTCP:"$PORT" -sTCP:LISTEN >/dev/null 2>&1); then
+  echo "zen-agent: el puerto $PORT ya está ocupado. Prueba ZEN_BIDI_PORT=9333." >&2
+  exit 3
+fi
+
+RESOLVED="$(resolve_profile "$PROFILE")"
+if [ -n "$RESOLVED" ] && in_use "$RESOLVED"; then
+  echo "zen-agent: el perfil '$PROFILE' ya está abierto en otra ventana." >&2
+  echo "  Ciérralo tú y vuelve a intentar. No toco otras instancias." >&2
+  exit 2
+fi
+
+ARGS=(--remote-debugging-port "$PORT" --no-remote)
+if [ -n "$RESOLVED" ]; then
+  ARGS+=(--profile "$RESOLVED")
+  echo "zen-agent: perfil '$PROFILE' ($RESOLVED)"
+else
+  ARGS+=(-P "$PROFILE")
+  echo "zen-agent: perfil '$PROFILE'"
+fi
+
+echo "zen-agent: abriendo en ws://127.0.0.1:$PORT/session"
+setsid $ZEN "${ARGS[@]}" >/dev/null 2>&1 &
+
+for _ in $(seq 1 40); do
+  if command -v ss >/dev/null 2>&1 && ss -ltn 2>/dev/null | grep -q ":$PORT "; then
+    echo "zen-agent: listo."
+    exit 0
+  fi
+  sleep 0.5
+done
+echo "zen-agent: no confirmé el puerto $PORT; revisa si Zen abrió." >&2
+exit 4

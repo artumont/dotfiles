@@ -66,10 +66,10 @@ map("t", "<Esc>", "<C-\\><C-n>", { desc = "Exit terminal mode" })
 map("t", "<M-p>", [[<C-\><C-n>"+pi]], { desc = "Paste from system clipboard in terminal" })
 
 -- Divider
+local sep = require "utils.separator"
 map("n", "<leader>---", function()
   vim.ui.input({ prompt = "Section title: " }, function(title)
     if title then
-      local sep = require "utils.separator"
       local full_title = title ~= "" and title or "Section"
       local line = sep.make_separator(full_title)
       local row = vim.api.nvim_win_get_cursor(0)[1]
@@ -78,6 +78,12 @@ map("n", "<leader>---", function()
     end
   end)
 end, { desc = "Insert section separator" })
+
+-- Multicursor
+local mc = require "utils.multicursor"
+map("n", "s", mc.next_word, { desc = "Multicursor: add cursor and go to next match" })
+map("x", "s", mc.next_selection, { desc = "Multicursor: add cursor and go to next match of selection" })
+map("x", "S", mc.all_selection, { desc = "Multicursor: add cursor at every match of selection" })
 
 -- Vimspector Debug (global)
 map("n", "<leader>dd", "<Plug>VimspectorLaunch", { desc = "Start Debugging", remap = true })
